@@ -1,0 +1,26 @@
+{
+  "pilot_id": "DSR-PILOT-YOG-2026",
+  "methodology": "Design Science Research (DSR) Iterative Usability & Performance Evaluation",
+  "status": "TEMPLATE_BENCHMARK_REFERENCE",
+  "participants": [
+    { "group": "Land Officials (BPN)", "count": 10 },
+    { "group": "Field Surveyors (IGiS QPAD)", "count": 8 },
+    { "group": "Citizens / Property Owners", "count": 12 }
+  ],
+  "overall_score_pct": 83.57,
+  "rating": "Very Good",
+  "criteria_scores": {
+    "legal_fiscal_unification_clarity_pct": 86.2,
+    "info_on_click_metadata_panel_pct": 85.4,
+    "invisible_boundary_field_sync_pct": 81.8,
+    "heritage_conflict_visibility_pct": 84.5,
+    "dual_sig_blockchain_trust_ux_pct": 80.6,
+    "anassa_s4_explainability_pct": 82.9
+  },
+  "web_performance": {
+    "parcel_count_tested": 2000,
+    "lcp_target_range_s": "2.0 - 4.5 s",
+    "query_latency_benchmark_ms": 51.78,
+    "area_fidelity_benchmark_pct": 0.0096
+  }
+}

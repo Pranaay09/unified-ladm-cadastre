@@ -1,0 +1,16 @@
+{
+  "name": "unified-ladm-cadastre-design-evidence",
+  "version": "1.0.0",
+  "description": "End-to-end 6-phase Legal & Fiscal Cadastre prototype: PostGIS/LADM schema, UAV/LiDAR/Field Sync, U-Net & Change Detection, Dual-Sig PoW Blockchain & ANASSA S4 Checkpoint, Extended OpenLayers WebGIS, and Phase 6 Verification Suite.",
+  "private": true,
+  "scripts": {
+    "start": "node phase5-webgis/server/server.js",
+    "test": "node phase6-testing/verification_report.js",
+    "test:acid": "node phase6-testing/run_acid_and_fidelity_tests.js",
+    "test:metrics": "python phase6-testing/accuracy_assessment.py",
+    "test:all": "node phase6-testing/verification_report.js && python phase6-testing/accuracy_assessment.py"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

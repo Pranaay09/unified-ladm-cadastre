@@ -1,0 +1,43 @@
+version: "3.9"
+
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    container_name: cadastre_postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cadastre_ladm
+      POSTGRES_USER: cadastre_admin
+      POSTGRES_PASSWORD: cadastre_dev_password_change_me
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgis_data:/var/lib/postgresql/data
+      - ./phase1-database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./phase1-database/coordinate_transforms.sql:/docker-entrypoint-initdb.d/02_coordinate_transforms.sql:ro
+      - ./phase1-database/seed.sql:/docker-entrypoint-initdb.d/03_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cadastre_admin -d cadastre_ladm"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  webgis:
+    image: node:24-alpine
+    container_name: cadastre_webgis
+    working_dir: /app
+    command: node phase5-webgis/server/server.js
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgres://cadastre_admin:cadastre_dev_password_change_me@postgis:5432/cadastre_ladm
+      DEFAULT_NATIONAL_CRS: "EPSG:23835"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./:/app
+    depends_on:
+      postgis:
+        condition: service_healthy
+
+volumes:
+  postgis_data:

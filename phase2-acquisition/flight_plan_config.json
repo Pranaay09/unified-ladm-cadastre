@@ -1,0 +1,52 @@
+{
+  "mission_id": "MISSION-YOG-KRATON-2026-Q4",
+  "target_crs": "EPSG:23835",
+  "geographic_crs": "EPSG:4326",
+  "alternate_national_crs": ["EPSG:3844", "EPSG:3826"],
+  "uav_photogrammetry": {
+    "sensor": "45MP Full-Frame RGB + RTK GNSS/PPK",
+    "gsd_range_m": [0.02, 0.25],
+    "selected_gsd_m": 0.035,
+    "flight_altitude_agl_m": 85,
+    "front_overlap_pct": 80,
+    "side_overlap_pct": 75,
+    "flight_pattern": "Double-grid crosshatch (urban heritage density)",
+    "gimbal_pitch_deg": -70,
+    "outputs": ["orthophoto_geotiff", "dsm_geotiff", "dense_point_cloud_laz"],
+    "gcp_network": {
+      "total_gcps": 12,
+      "check_points": 6,
+      "survey_method": "RTK-GNSS + Total Station traverse",
+      "horizontal_target_rmse_m": 0.04,
+      "vertical_target_rmse_m": 0.06,
+      "distribution": "Perimeter + center + elevation breaklines"
+    }
+  },
+  "vhr_satellite_imagery": {
+    "bands": ["Red", "Green", "Blue", "NIR"],
+    "resolution_m": 0.30,
+    "epochs": [
+      { "epoch_id": "EPOCH_2023", "date": "2023-05-01", "cloud_cover_pct": 1.2 },
+      { "epoch_id": "EPOCH_2026", "date": "2026-09-01", "cloud_cover_pct": 0.8 }
+    ],
+    "purpose": "Broad multi-epoch building change detection (pixel + object-based)"
+  },
+  "lidar_acquisition": {
+    "airborne": {
+      "point_density_pts_m2": 28,
+      "interpolation_raster_m": 0.30,
+      "edge_operators": ["Prewitt", "Canny"],
+      "refinement": ["Morphological Closing", "PCA", "Hough Transform"],
+      "target_detail_line_rmse_m": 0.15
+    },
+    "handheld_slam": {
+      "environment": "Dense urban alleys & heritage courtyards (GNSS-denied)",
+      "quality_filters": {
+        "min_slam_confidence": 0.75,
+        "max_incident_angle_deg": 70,
+        "max_scan_distance_m": 50
+      },
+      "calibration": "3D rigid Helmert transform via surveyed tie-points to national CRS"
+    }
+  }
+}

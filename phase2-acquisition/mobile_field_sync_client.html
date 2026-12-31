@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IGiS QPAD — Field Validation & Invisible Boundary Sync</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --txt:#f1f5f9; --muted:#94a3b8; --accent:#10b981; --warn:#f59e0b; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--txt); padding:16px; display:flex; justify-content:center; }
+    .phone { width:100%; max-width:460px; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,.45); }
+    h1 { font-size:1.1rem; margin:0 0 4px; display:flex; align-items:center; justify-content:space-between; }
+    .badge { font-size:.7rem; padding:3px 8px; border-radius:999px; background:#065f46; color:#a7f3d0; font-weight:600; }
+    p.sub { color:var(--muted); font-size:.82rem; margin:0 0 14px; }
+    label { display:block; font-size:.78rem; color:#cbd5e1; margin:10px 0 4px; font-weight:600; }
+    input, select, textarea { width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:#0f172a; color:var(--txt); font-size:.86rem; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    button { margin-top:14px; width:100%; padding:11px; border:0; border-radius:10px; background:var(--accent); color:#052e16; font-weight:700; cursor:pointer; font-size:.9rem; }
+    button.sec { background:#334155; color:var(--txt); margin-top:8px; }
+    #log { margin-top:12px; font-size:.76rem; background:#0b1120; border:1px solid var(--line); border-radius:8px; padding:10px; max-height:170px; overflow:auto; white-space:pre-wrap; color:#a7f3d0; }
+    a { color:#38bdf8; font-size:.8rem; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <h1>IGiS QPAD Field Sync <span class="badge">OFFLINE-READY</span></h1>
+    <p class="sub">Participatory mapping for "invisible boundaries" &amp; real-time cadastral evidence sync.</p>
+    <div class="row">
+      <div>
+        <label>Parcel NIB</label>
+        <input id="nib" value="12.04.01.01.00103" />
+      </div>
+      <div>
+        <label>Surveyor ID</label>
+        <input id="surveyor" value="SRV-YOG-042" />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>GNSS Latitude (WGS84)</label>
+        <input id="lat" type="number" step="0.00001" value="-7.80965" />
+      </div>
+      <div>
+        <label>GNSS Longitude (WGS84)</label>
+        <input id="lon" type="number" step="0.00001" value="110.35920" />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Fix Type</label>
+        <select id="fix">
+          <option>RTK_FIXED</option>
+          <option>RTK_FLOAT</option>
+          <option>DGPS</option>
+        </select>
+      </div>
+      <div>
+        <label>HDOP</label>
+        <input id="hdop" type="number" step="0.1" value="0.7" />
+      </div>
+    </div>
+    <label>Boundary Visibility Classification</label>
+    <select id="vis">
+      <option value="INVISIBLE_EASEMENT">Invisible — Shared Alley Easement</option>
+      <option value="INVISIBLE_CUSTOMARY">Invisible — Customary / Adat Boundary</option>
+      <option value="INVISIBLE_ORAL_AGREEMENT">Invisible — Family Oral Agreement</option>
+      <option value="DISPUTED_MARKER">Disputed Marker (Escalate to ANASSA C7)</option>
+      <option value="PHYSICAL_WALL_FENCE">Physical Wall / Permanent Fence</option>
+    </select>
+    <div class="row">
+      <div>
+        <label>Adjacent Witness Name</label>
+        <input id="witness" value="Pak Slamet (RT 03)" />
+      </div>
+      <div>
+        <label>Witness Consent</label>
+        <select id="consent">
+          <option value="true">Signed / Agreed</option>
+          <option value="false">Pending / Refused</option>
+        </select>
+      </div>
+    </div>
+    <label>Field Evidence Notes</label>
+    <textarea id="notes" rows="2">Sub-meter participatory stake placed with adjacent owner agreement; no physical wall visible in UAV orthophoto.</textarea>
+    <button onclick="syncEvidence()">Sync Evidence to Cadastre + PoW Hash</button>
+    <button class="sec" onclick="window.location.href='/'">← Return to WebGIS Portal</button>
+    <div id="log">Ready. Connected to WebGIS sync endpoint /api/field-sync</div>
+  </div>
+  <script>
+    async function sha256Hex(str) {
+      if (crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+      }
+      return '0'.repeat(64);
+    }
+    async function syncEvidence() {
+      const log = document.getElementById('log');
+      const payload = {
+        survey_id: 'QPAD-2026-' + Math.floor(1000 + Math.random()*9000),
+        nib: document.getElementById('nib').value.trim(),
+        surveyor_id: document.getElementById('surveyor').value.trim(),
+        captured_at: new Date().toISOString(),
+        device_gnss: {
+          lat: parseFloat(document.getElementById('lat').value),
+          lon: parseFloat(document.getElementById('lon').value),
+          hdop: parseFloat(document.getElementById('hdop').value),
+          fix_type: document.getElementById('fix').value
+        },
+        boundary_visibility: document.getElementById('vis').value,
+        participatory_witnesses: [{
+          name: document.getElementById('witness').value.trim(),
+          role: 'ADJACENT_NEIGHBOR',
+          consent_signed: document.getElementById('consent').value === 'true'
+        }],
+        evidence_notes: document.getElementById('notes').value.trim()
+      };
+      payload.photo_sha256 = await sha256Hex(JSON.stringify(payload));
+      try {
+        const res = await fetch('/api/field-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        log.textContent = JSON.stringify(data, null, 2);
+      } catch (e) {
+        const q = JSON.parse(localStorage.getItem('qpad_queue') || '[]');
+        q.push({ ...payload, offline_queued: true });
+        localStorage.setItem('qpad_queue', JSON.stringify(q));
+        log.textContent = 'Offline! Queued locally (' + q.length + ' pending).\n' + e.message;
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://design-evidence.local/schemas/igis-qpad-field-sync.json",
+  "title": "IGiS QPAD Field Survey & Invisible Boundary Sync Payload",
+  "type": "object",
+  "required": [
+    "survey_id",
+    "nib",
+    "surveyor_id",
+    "captured_at",
+    "device_gnss",
+    "boundary_visibility",
+    "evidence_notes"
+  ],
+  "properties": {
+    "survey_id": { "type": "string", "pattern": "^QPAD-[0-9]{4}-[A-Z0-9-]+$" },
+    "nib": { "type": "string", "description": "Parcel Identification Number (NIB)" },
+    "upin": { "type": "string", "description": "ISO 19152 LADM Unique Property ID" },
+    "surveyor_id": { "type": "string" },
+    "captured_at": { "type": "string", "format": "date-time" },
+    "device_gnss": {
+      "type": "object",
+      "required": ["lat", "lon", "hdop", "fix_type"],
+      "properties": {
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+        "hdop": { "type": "number", "minimum": 0 },
+        "fix_type": { "type": "string", "enum": ["RTK_FIXED", "RTK_FLOAT", "DGPS", "SINGLE"] }
+      }
+    },
+    "boundary_visibility": {
+      "type": "string",
+      "enum": ["PHYSICAL_WALL_FENCE", "INVISIBLE_EASEMENT", "INVISIBLE_CUSTOMARY", "INVISIBLE_ORAL_AGREEMENT", "DISPUTED_MARKER"]
+    },
+    "participatory_witnesses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "role", "consent_signed"],
+        "properties": {
+          "name": { "type": "string" },
+          "role": { "type": "string", "enum": ["OWNER", "ADJACENT_NEIGHBOR", "VILLAGE_ELDER", "LURAH_OFFICIAL"] },
+          "consent_signed": { "type": "boolean" }
+        }
+      }
+    },
+    "evidence_notes": { "type": "string", "minLength": 5 },
+    "photo_sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+    "offline_queued": { "type": "boolean", "default": false }
+  }
+}

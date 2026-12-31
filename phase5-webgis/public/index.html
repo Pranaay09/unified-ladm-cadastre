@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unified LADM Cadastre WebGIS — Design Evidence Portal</title>
+  <!-- Optional Tailwind CSS & OpenLayers CDNs; full offline CSS & Canvas GeoJSON fallback built-in -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v9.2.4/ol.css" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ol@v9.2.4/dist/ol.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>Unified LADM Cadastre WebGIS</h1>
+        <p class="subtitle">Legal &amp; Fiscal PostGIS · ISO 19152 · UAV/LiDAR AI · Dual-Sig PoW · ANASSA S4</p>
+      </div>
+    </div>
+    <div class="topbar-metrics">
+      <span class="pill" id="metric-parcels">Parcels: —</span>
+      <span class="pill warn" id="metric-heritage">Alerts: —</span>
+      <span class="pill ok" id="metric-chain">PoW Chain: —</span>
+      <span class="pill info" id="metric-lcp">LCP: —</span>
+    </div>
+    <nav class="topbar-actions">
+      <button class="btn-nav" id="btn-crs">CRS Converter</button>
+      <button class="btn-nav" id="btn-tests">Phase 6 Tests</button>
+      <button class="btn-nav" id="btn-dsr">DSR Pilot</button>
+      <a class="btn-nav accent" href="/field-sync">QPAD Field Sync</a>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT SIDEBAR: LAYERS & FILTERS -->
+    <aside class="sidebar">
+      <section class="panel-block">
+        <h2>Search Cadastre</h2>
+        <input id="filter-search" type="text" placeholder="NIB, NOP, UPIN, or Owner…" />
+      </section>
+
+      <section class="panel-block">
+        <h2>GeoJSON Layers</h2>
+        <label class="toggle"><input type="checkbox" id="layer-parcels" checked /> Bidang Tanah (Legal/Fiscal)</label>
+        <label class="toggle"><input type="checkbox" id="layer-buildings" checked /> AI Building Changes (RS_Changed)</label>
+        <label class="toggle"><input type="checkbox" id="layer-heritage" checked /> Heritage &amp; Archeological Zones</label>
+        <label class="toggle"><input type="checkbox" id="layer-invisible" checked /> Invisible Boundaries (QPAD)</label>
+        <div class="engine-note" id="map-engine-status">Renderer: initializing…</div>
+      </section>
+
+      <section class="panel-block">
+        <h2>Attribute Filters</h2>
+        <label class="field-label">Heritage Compliance</label>
+        <select id="filter-heritage">
+          <option value="ALL">All Statuses</option>
+          <option value="RESTRICTED_BUILD">Restricted Build</option>
+          <option value="MANDATORY_REVIEW">Mandatory Review</option>
+          <option value="CLEAR">Clear</option>
+        </select>
+
+        <label class="field-label">Building Change Type</label>
+        <select id="filter-change">
+          <option value="ALL">All Change Types</option>
+          <option value="NEW_BUILD">New Build</option>
+          <option value="MODIFIED">Modified</option>
+          <option value="DEMOLISHED">Demolished</option>
+          <option value="UNCHANGED">Unchanged</option>
+        </select>
+
+        <label class="field-label">ANASSA S4 Status</label>
+        <select id="filter-s4">
+          <option value="ALL">All Checkpoints</option>
+          <option value="PASS_C8">Pass (C8 Authoritative)</option>
+          <option value="ESCALATED_C7">Escalated (C7 Expert)</option>
+          <option value="BLOCKED">Blocked</option>
+        </select>
+
+        <label class="toggle mt-2"><input type="checkbox" id="filter-invisible" /> Invisible boundaries only</label>
+        <button class="btn-secondary mt-2" id="btn-reset-filters">Reset Filters</button>
+      </section>
+
+      <section class="panel-block">
+        <h2>Legend</h2>
+        <div class="legend-item"><span class="sw sw-ok"></span> Verified Parcel (PASS_C8)</div>
+        <div class="legend-item"><span class="sw sw-warn"></span> Escalated / Disputed (C7)</div>
+        <div class="legend-item"><span class="sw sw-new"></span> AI: New / Unpermitted Build</div>
+        <div class="legend-item"><span class="sw sw-mod"></span> AI: Modified Building</div>
+        <div class="legend-item"><span class="sw sw-dem"></span> AI: Demolished Structure</div>
+        <div class="legend-item"><span class="sw sw-hz"></span> Heritage Core / Archeological Zone</div>
+        <div class="legend-item"><span class="sw sw-inv"></span> Invisible Boundary (QPAD Dashed)</div>
+      </section>
+    </aside>
+
+    <!-- CENTER MAP -->
+    <section class="map-wrap">
+      <div id="ol-map" class="map-host"></div>
+      <canvas id="fallback-canvas" class="map-host hidden"></canvas>
+      <div id="map-popup" class="map-popup hidden"></div>
+      <div class="map-toolbar">
+        <button id="btn-zoom-in" title="Zoom In">+</button>
+        <button id="btn-zoom-out" title="Zoom Out">−</button>
+        <button id="btn-zoom-fit" title="Fit Extent">⌂</button>
+      </div>
+      <div class="map-coords" id="map-coords">WGS84: — , —</div>
+    </section>
+
+    <!-- RIGHT METADATA PANEL: INFO ON CLICK -->
+    <aside class="inspector" id="inspector">
+      <div class="empty-state" id="inspector-empty">
+        <h3>Click any parcel on the map</h3>
+        <p>Inspect unified Legal Ownership, Fiscal Tax (NOP), ISO 19152 LADM change status, Heritage compliance, ANASSA S4 checks, and Dual-Signature PoW cryptographic proof in one view.</p>
+      </div>
+      <div id="inspector-body" class="hidden"></div>
+    </aside>
+  </main>
+
+  <!-- MODAL -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modal-title">Modal</h3>
+        <button id="modal-close" class="modal-close">✕</button>
+      </div>
+      <div id="modal-content" class="modal-content"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

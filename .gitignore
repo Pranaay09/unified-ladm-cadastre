@@ -1,0 +1,26 @@
+# Dependencies & virtual envs
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Logs & temp outputs
+*.log
+npm-debug.log*
+tmp/
+dist/
+build/
